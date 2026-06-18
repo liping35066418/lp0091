@@ -1,0 +1,267 @@
+{
+  "db": {
+    "readers": [
+      {
+        "id": 1,
+        "name": "小明妈妈",
+        "phone": "13800138001",
+        "address": "阳光小区1栋",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 2,
+        "name": "小红爸爸",
+        "phone": "13800138002",
+        "address": "幸福花园2栋",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 3,
+        "name": "小华奶奶",
+        "phone": "13800138003",
+        "address": "和平路3号",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 4,
+        "name": "小丽妈妈",
+        "phone": "13800138004",
+        "address": "建设街4号",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 5,
+        "name": "小强爸爸",
+        "phone": "13800138005",
+        "address": "人民路5号",
+        "createTime": "2026-06-18"
+      }
+    ],
+    "books": [
+      {
+        "id": 1,
+        "title": "猜猜我有多爱你",
+        "isbn": "9787543321724",
+        "category": "情感教育",
+        "author": "山姆·麦克布雷尼",
+        "status": "available",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 2,
+        "title": "好饿的毛毛虫",
+        "isbn": "9787533268251",
+        "category": "认知启蒙",
+        "author": "艾瑞·卡尔",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 3,
+        "title": "爷爷一定有办法",
+        "isbn": "9787532464609",
+        "category": "亲情故事",
+        "author": "菲比·吉尔曼",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 4,
+        "title": "大卫，不可以",
+        "isbn": "9787543464649",
+        "category": "行为习惯",
+        "author": "大卫·香农",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 5,
+        "title": "我爸爸",
+        "isbn": "9787543462304",
+        "category": "亲情故事",
+        "author": "安东尼·布朗",
+        "status": "available",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 6,
+        "title": "我妈妈",
+        "isbn": "9787543462311",
+        "category": "亲情故事",
+        "author": "安东尼·布朗",
+        "status": "available",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 7,
+        "title": "母鸡萝丝去散步",
+        "isbn": "9787532478507",
+        "category": "趣味故事",
+        "author": "佩特·哈群斯",
+        "status": "available",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 8,
+        "title": "鳄鱼怕怕牙医怕怕",
+        "isbn": "9787532463435",
+        "category": "行为习惯",
+        "author": "五味太郎",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 9,
+        "title": "蚯蚓的日记",
+        "isbn": "9787543212305",
+        "category": "科普启蒙",
+        "author": "哈利·布里斯",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 10,
+        "title": "团圆",
+        "isbn": "9787532478613",
+        "category": "情感教育",
+        "author": "余丽琼",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 11,
+        "title": "爸爸，我要月亮",
+        "isbn": "9787543326032",
+        "category": "亲情故事",
+        "author": "艾瑞·卡尔",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      },
+      {
+        "id": 12,
+        "title": "一寸虫",
+        "isbn": "9787533262303",
+        "category": "智慧故事",
+        "author": "李欧·李奥尼",
+        "status": "borrowed",
+        "createTime": "2026-06-18"
+      }
+    ],
+    "borrowRecords": [
+      {
+        "id": 1,
+        "readerId": 1,
+        "bookId": 1,
+        "borrowDate": "2026-05-29",
+        "dueDate": "2026-06-12",
+        "returnDate": "2026-06-18",
+        "returned": true,
+        "fineAmount": 12
+      },
+      {
+        "id": 2,
+        "readerId": 1,
+        "bookId": 2,
+        "borrowDate": "2026-05-29",
+        "dueDate": "2026-06-12",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 3,
+        "readerId": 2,
+        "bookId": 3,
+        "borrowDate": "2026-06-08",
+        "dueDate": "2026-06-22",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 4,
+        "readerId": 3,
+        "bookId": 5,
+        "borrowDate": "2026-05-19",
+        "dueDate": "2026-06-02",
+        "returnDate": "2026-06-13",
+        "returned": true
+      },
+      {
+        "id": 5,
+        "readerId": 3,
+        "bookId": 6,
+        "borrowDate": "2026-05-19",
+        "dueDate": "2026-06-02",
+        "returnDate": "2026-06-13",
+        "returned": true
+      },
+      {
+        "id": 6,
+        "readerId": 3,
+        "bookId": 7,
+        "borrowDate": "2026-05-19",
+        "dueDate": "2026-06-02",
+        "returnDate": "2026-06-13",
+        "returned": true
+      },
+      {
+        "id": 7,
+        "readerId": 4,
+        "bookId": 4,
+        "borrowDate": "2026-06-05",
+        "dueDate": "2026-06-19",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 8,
+        "readerId": 1,
+        "bookId": 8,
+        "borrowDate": "2026-06-13",
+        "dueDate": "2026-06-27",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 9,
+        "readerId": 5,
+        "bookId": 9,
+        "borrowDate": "2026-06-03",
+        "dueDate": "2026-06-17",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 10,
+        "readerId": 5,
+        "bookId": 10,
+        "borrowDate": "2026-06-03",
+        "dueDate": "2026-06-17",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 11,
+        "readerId": 2,
+        "bookId": 11,
+        "borrowDate": "2026-06-18",
+        "dueDate": "2026-07-02",
+        "returnDate": null,
+        "returned": false
+      },
+      {
+        "id": 12,
+        "readerId": 2,
+        "bookId": 12,
+        "borrowDate": "2026-06-18",
+        "dueDate": "2026-07-02",
+        "returnDate": null,
+        "returned": false
+      }
+    ]
+  },
+  "idCounters": {
+    "reader": 6,
+    "book": 13,
+    "borrow": 13
+  }
+}

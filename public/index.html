@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>儿童绘本馆借阅与到期催还管理系统</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="header-left">
+      <span class="logo">📚</span>
+      <div>
+        <h1>儿童绘本馆借阅管理系统</h1>
+        <p class="subtitle">借阅登记 · 到期催还 · 逾期计费 · 全流程闭环</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="date-display" id="todayDate"></span>
+      <button class="btn btn-secondary btn-sm" onclick="resetData()">🔄 重置模拟数据</button>
+    </div>
+  </header>
+
+  <section class="stats-bar" id="statsBar"></section>
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="borrow">📖 借阅登记</button>
+    <button class="tab-btn" data-tab="return">↩️ 归还处理</button>
+    <button class="tab-btn" data-tab="records">📋 借阅记录</button>
+    <button class="tab-btn" data-tab="readers">👨‍👩‍👧 读者管理</button>
+    <button class="tab-btn" data-tab="books">📚 绘本管理</button>
+    <button class="tab-btn" data-tab="simulate">⏰ 场景模拟</button>
+  </nav>
+
+  <main class="content">
+    <div class="tab-panel active" id="tab-borrow">
+      <div class="panel-layout">
+        <div class="panel-left">
+          <div class="card">
+            <div class="card-title">
+              <h3>🔍 选择读者</h3>
+              <span class="badge badge-info" id="selectedReaderBadge">未选择</span>
+            </div>
+            <div class="search-row">
+              <input type="text" id="readerSearch" placeholder="搜索读者姓名或手机号..." oninput="searchReaders()">
+              <button class="btn btn-primary" onclick="showAddReaderModal()">+ 登记新读者</button>
+            </div>
+            <div class="reader-list" id="readerList"></div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-title">
+              <h3>✅ 借阅信息确认</h3>
+            </div>
+            <div class="borrow-summary" id="borrowSummary">
+              <div class="empty-tip">请先选择读者，再从右侧勾选要借阅的绘本</div>
+            </div>
+            <button class="btn btn-success btn-lg btn-full" id="confirmBorrowBtn" onclick="confirmBorrow()" disabled>
+              📝 确认借出（已选 0 本）
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-right">
+          <div class="card">
+            <div class="card-title">
+              <h3>📚 可借阅绘本</h3>
+              <span class="badge badge-success" id="availableCount">0 本可借</span>
+            </div>
+            <div class="filter-row">
+              <input type="text" id="bookSearch" placeholder="搜索书名/ISBN/作者..." oninput="loadAvailableBooks()">
+              <select id="bookCategoryFilter" onchange="loadAvailableBooks()">
+                <option value="">全部分类</option>
+              </select>
+              <label class="chk-only">
+                <input type="checkbox" id="onlyAvailable" checked onchange="loadAvailableBooks()"> 仅显示可借
+              </label>
+            </div>
+            <div class="book-grid" id="availableBooksGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-return">
+      <div class="card">
+        <div class="card-title">
+          <h3>↩️ 归还绘本</h3>
+          <div>
+            <span class="badge badge-warning" id="pendingReturnCount">0 本待归还</span>
+            <span class="badge badge-danger" id="overdueBadge">0 本已逾期</span>
+            <span class="badge badge-info" id="pendingFineBadge">累计罚金 ¥0</span>
+          </div>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="returnSearch" placeholder="搜索读者/书名/ISBN..." oninput="loadReturnList()">
+          <select id="returnFilter" onchange="loadReturnList()">
+            <option value="">全部借阅中</option>
+            <option value="overdue">仅显示已逾期</option>
+            <option value="dueTomorrow">仅显示明日到期</option>
+            <option value="normal">仅显示正常借阅</option>
+          </select>
+          <button class="btn btn-success btn-sm" onclick="showReturnAllModal()" id="batchReturnBtn" disabled>
+            ✅ 批量归还所选
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:40px;"><input type="checkbox" id="checkAllReturn" onchange="toggleAllReturn(this)"></th>
+                <th>读者</th>
+                <th>绘本名称</th>
+                <th>分类</th>
+                <th>借阅日期</th>
+                <th>最晚归还</th>
+                <th>状态</th>
+                <th>逾期天数</th>
+                <th>当前罚金</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="returnTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-records">
+      <div class="card">
+        <div class="card-title">
+          <h3>📋 借阅记录查询</h3>
+          <span class="badge badge-info" id="recordCountBadge">共 0 条记录</span>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="recordKeyword" placeholder="搜索读者/书名/ISBN..." oninput="loadRecords()">
+          <select id="recordReaderFilter" onchange="loadRecords()">
+            <option value="">全部读者</option>
+          </select>
+          <select id="recordCategoryFilter" onchange="loadRecords()">
+            <option value="">全部分类</option>
+          </select>
+          <select id="recordStatusFilter" onchange="loadRecords()">
+            <option value="">全部状态</option>
+            <option value="active">借阅中</option>
+            <option value="overdue">已逾期</option>
+            <option value="dueTomorrow">明日到期</option>
+            <option value="returned">已归还</option>
+          </select>
+          <input type="date" id="simulateDate" onchange="loadRecords()" title="模拟查询日期（用于核对罚金）">
+        </div>
+        <div class="records-summary" id="recordsSummary"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>读者</th>
+                <th>绘本名称</th>
+                <th>分类</th>
+                <th>借阅日期</th>
+                <th>最晚归还</th>
+                <th>实际归还</th>
+                <th>状态</th>
+                <th>逾期天数</th>
+                <th>罚金</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-readers">
+      <div class="card">
+        <div class="card-title">
+          <h3>👨‍👩‍👧 读者管理</h3>
+          <button class="btn btn-primary btn-sm" onclick="showAddReaderModal()">+ 登记新读者</button>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="readerMgrSearch" placeholder="搜索姓名或手机号..." oninput="loadReadersMgr()">
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>姓名</th>
+                <th>手机号</th>
+                <th>地址</th>
+                <th>登记日期</th>
+                <th>当前借阅</th>
+                <th>累计罚金</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="readersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-books">
+      <div class="card">
+        <div class="card-title">
+          <h3>📚 绘本管理</h3>
+          <button class="btn btn-primary btn-sm" onclick="showAddBookModal()">+ 添加绘本</button>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="bookMgrSearch" placeholder="搜索书名/ISBN/作者..." oninput="loadBooksMgr()">
+          <select id="bookMgrCategoryFilter" onchange="loadBooksMgr()">
+            <option value="">全部分类</option>
+          </select>
+          <select id="bookMgrStatusFilter" onchange="loadBooksMgr()">
+            <option value="">全部状态</option>
+            <option value="available">可借阅</option>
+            <option value="borrowed">借阅中</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>绘本名称</th>
+                <th>作者</th>
+                <th>ISBN</th>
+                <th>分类</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="booksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-simulate">
+      <div class="card">
+        <div class="card-title">
+          <h3>⏰ 场景模拟与罚金核对</h3>
+          <span class="badge badge-info">用于验证罚金计算逻辑准确性</span>
+        </div>
+        <p class="simulate-tip">💡 通过模拟时间前进，快速验证借阅、归还、逾期场景下的罚金计算是否准确。标准：每日罚金 ¥2，借阅期限 14 天。</p>
+
+        <div class="simulate-section">
+          <h4>🕐 快速时间跳跃</h4>
+          <div class="simulate-buttons">
+            <button class="btn btn-outline" onclick="simulateTimeTravel(-7)">⏪ 后退7天</button>
+            <button class="btn btn-outline" onclick="simulateTimeTravel(-1)">⏪ 后退1天</button>
+            <button class="btn btn-warning" onclick="simulateTimeTravel(1)">⏩ 前进1天（催还触发）</button>
+            <button class="btn btn-warning" onclick="simulateTimeTravel(3)">⏩ 前进3天</button>
+            <button class="btn btn-danger" onclick="simulateTimeTravel(7)">⏩ 前进7天（明显逾期）</button>
+            <button class="btn btn-danger" onclick="simulateTimeTravel(14)">⏩ 前进14天（严重逾期）</button>
+            <button class="btn btn-secondary" onclick="simulateTimeTravel(0)">🔙 回到今天</button>
+          </div>
+          <div class="simulate-result" id="timeTravelResult"></div>
+        </div>
+
+        <div class="simulate-section">
+          <h4>🎬 多组场景批量模拟</h4>
+          <button class="btn btn-primary" onclick="runAllScenarios()">▶️ 一键运行全部场景</button>
+          <div class="scenarios-result" id="scenariosResult"></div>
+        </div>
+
+        <div class="simulate-section">
+          <h4>📐 罚金计算公式核对</h4>
+          <div class="formula-box">
+            <p><strong>借阅期限：</strong>14 天（从借阅日当日起算）</p>
+            <p><strong>每日罚金：</strong>¥2.00 / 天</p>
+            <p><strong>计算公式：</strong>逾期罚金 = MAX(0, 查询日期 − 最晚归还日期) × 每日罚金</p>
+            <p><strong>示例：</strong>借阅日 6月1日 → 最晚归还 6月15日；若查询日为 6月20日，则逾期 5 天，罚金 = 5 × 2 = ¥10</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-mask" id="reminderModal" style="display:none;">
+  <div class="modal modal-reminder">
+    <div class="modal-header reminder-header">
+      <span class="reminder-icon">⏰</span>
+      <h3 id="reminderTitle">到期催还提醒</h3>
+      <button class="modal-close" onclick="closeModal('reminderModal')">×</button>
+    </div>
+    <div class="modal-body" id="reminderBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('reminderModal');switchTab('return')">前往归还处理</button>
+      <button class="btn btn-secondary" onclick="closeModal('reminderModal')">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="genericModal" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">提示</h3>
+      <button class="modal-close" onclick="closeModal('genericModal')">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
