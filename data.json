@@ -155,7 +155,8 @@
         "borrowDate": "2026-05-30",
         "dueDate": "2026-06-13",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       },
       {
         "id": 2,
@@ -164,7 +165,8 @@
         "borrowDate": "2026-05-30",
         "dueDate": "2026-06-13",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       },
       {
         "id": 3,
@@ -173,7 +175,8 @@
         "borrowDate": "2026-06-09",
         "dueDate": "2026-06-23",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       },
       {
         "id": 4,
@@ -182,7 +185,8 @@
         "borrowDate": "2026-05-20",
         "dueDate": "2026-06-03",
         "returnDate": "2026-06-14",
-        "returned": true
+        "returned": true,
+        "renewCount": 0
       },
       {
         "id": 5,
@@ -191,7 +195,8 @@
         "borrowDate": "2026-05-20",
         "dueDate": "2026-06-03",
         "returnDate": "2026-06-14",
-        "returned": true
+        "returned": true,
+        "renewCount": 0
       },
       {
         "id": 6,
@@ -200,7 +205,8 @@
         "borrowDate": "2026-05-20",
         "dueDate": "2026-06-03",
         "returnDate": "2026-06-14",
-        "returned": true
+        "returned": true,
+        "renewCount": 0
       },
       {
         "id": 7,
@@ -209,16 +215,18 @@
         "borrowDate": "2026-06-06",
         "dueDate": "2026-06-20",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       },
       {
         "id": 8,
         "readerId": 1,
         "bookId": 8,
         "borrowDate": "2026-06-14",
-        "dueDate": "2026-06-28",
+        "dueDate": "2026-07-26",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 2
       },
       {
         "id": 9,
@@ -227,7 +235,8 @@
         "borrowDate": "2026-06-04",
         "dueDate": "2026-06-18",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       },
       {
         "id": 10,
@@ -236,7 +245,8 @@
         "borrowDate": "2026-06-04",
         "dueDate": "2026-06-18",
         "returnDate": null,
-        "returned": false
+        "returned": false,
+        "renewCount": 0
       }
     ]
   },

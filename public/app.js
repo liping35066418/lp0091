@@ -192,13 +192,18 @@ function renderReaderList() {
   }
   const html = appState.readers.map(r => {
     const selected = appState.selectedReader && appState.selectedReader.id === r.id;
+    const activeCount = r.activeBorrowCount || 0;
+    const maxLimit = r.maxBorrowLimit || appState.stats?.maxBorrowLimit || 5;
+    const countClass = activeCount >= maxLimit ? 'count-max' : (activeCount > 0 ? 'count-normal' : '');
     return `
       <div class="reader-item ${selected ? 'selected' : ''}" onclick="selectReader(${r.id})">
         <div>
           <div class="reader-name">${escapeHtml(r.name)}</div>
           <div class="reader-phone">${escapeHtml(r.phone)}</div>
         </div>
-        <div class="reader-meta">${escapeHtml(r.address || '')}</div>
+        <div class="reader-meta">
+          <span class="borrow-count ${countClass}">在借 ${activeCount}/${maxLimit} 本</span>
+        </div>
       </div>
     `;
   }).join('');
@@ -297,9 +302,21 @@ function updateBorrowSummary() {
     btn.textContent = '📝 确认借出（已选 0 本）';
     return;
   }
+  
+  const reader = appState.selectedReader;
+  const activeCount = reader.activeBorrowCount || 0;
+  const maxLimit = reader.maxBorrowLimit || appState.stats?.maxBorrowLimit || 5;
+  const canBorrow = maxLimit - activeCount;
+  
   if (appState.selectedBookIds.length === 0) {
     summaryEl.innerHTML = `
-      <div style="margin-bottom:10px;font-weight:600;">读者：${escapeHtml(appState.selectedReader.name)}</div>
+      <div style="margin-bottom:10px;font-weight:600;">
+        读者：${escapeHtml(reader.name)}
+        <span class="borrow-count-badge ${activeCount >= maxLimit ? 'count-max' : ''}">在借 ${activeCount}/${maxLimit} 本</span>
+      </div>
+      <div class="borrow-limit-info">
+        还可借阅：<strong>${canBorrow}</strong> 本
+      </div>
       <div class="empty-tip">请从右侧勾选要借阅的绘本</div>
     `;
     btn.disabled = true;
@@ -308,6 +325,9 @@ function updateBorrowSummary() {
   }
   const selectedBooks = appState.books.filter(b => appState.selectedBookIds.includes(b.id));
   const dueDate = addDays(todayStr(), BORROW_DAYS);
+  const willBorrow = selectedBooks.length;
+  const exceedsLimit = willBorrow > canBorrow;
+  
   const booksHtml = selectedBooks.map(b => `
     <div class="borrow-book-item">
       <div>
@@ -317,18 +337,27 @@ function updateBorrowSummary() {
       <button class="remove-book" onclick="event.stopPropagation();removeBookFromBorrow(${b.id})">×</button>
     </div>
   `).join('');
+  
   summaryEl.innerHTML = `
     <div class="due-info">
       <strong>📅 最晚归还日期：${formatDateCN(dueDate)}</strong>
       <br>借阅期限 ${BORROW_DAYS} 天，逾期每日罚金 ¥${DAILY_FINE}
     </div>
     <div style="margin-bottom:8px;font-weight:600;">
-      读者：${escapeHtml(appState.selectedReader.name)} · 已选 ${selectedBooks.length} 本
+      读者：${escapeHtml(reader.name)} · 已选 ${selectedBooks.length} 本
+      <span class="borrow-count-badge ${activeCount >= maxLimit ? 'count-max' : ''}">在借 ${activeCount}/${maxLimit} 本</span>
     </div>
+    ${exceedsLimit ? `
+      <div class="limit-warning">
+        ⚠️ 超出借阅上限！当前已借 ${activeCount} 本，最多还能借 ${canBorrow} 本
+      </div>
+    ` : ''}
     ${booksHtml}
   `;
-  btn.disabled = false;
-  btn.textContent = `📝 确认借出（已选 ${selectedBooks.length} 本）`;
+  btn.disabled = exceedsLimit;
+  btn.textContent = exceedsLimit 
+    ? `⚠️ 超出借阅上限（还可借 ${canBorrow} 本）`
+    : `📝 确认借出（已选 ${selectedBooks.length} 本）`;
 }
 
 function confirmBorrow() {
@@ -349,8 +378,8 @@ function confirmBorrow() {
       document.getElementById('selectedReaderBadge').textContent = '未选择';
       document.getElementById('selectedReaderBadge').className = 'badge badge-info';
       loadStats();
+      loadReaders();
       loadAvailableBooks();
-      renderReaderList();
       updateBorrowSummary();
     } else {
       showToast(res.message, 'error');
@@ -376,7 +405,7 @@ function loadReturnList() {
 function renderReturnTable() {
   const tbody = document.getElementById('returnTableBody');
   if (appState.borrowRecords.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" class="empty-tip">暂无待归还的借阅记录</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="empty-tip">暂无待归还的借阅记录</td></tr>';
     updateBatchReturnBtn();
     return;
   }
@@ -400,6 +429,19 @@ function renderReturnTable() {
       : (r.isDueTomorrow
         ? `<span class="days-overdue warn">还有 1 天</span>`
         : `<span class="days-overdue normal">还有 ${r.daysUntilDue} 天</span>`);
+    
+    const renewCount = r.renewCount || 0;
+    const maxRenew = r.maxRenewCount || appState.stats?.maxRenewCount || 2;
+    const canRenew = r.canRenew !== undefined ? r.canRenew : (!r.returned && !r.isOverdue && renewCount < maxRenew);
+    let renewBtn = '';
+    if (r.isOverdue) {
+      renewBtn = `<button class="action-btn action-renew" disabled title="已逾期，无法续借">续借(逾期)</button>`;
+    } else if (renewCount >= maxRenew) {
+      renewBtn = `<button class="action-btn action-renew" disabled title="已达最大续借次数">续借(${renewCount}/${maxRenew})</button>`;
+    } else {
+      renewBtn = `<button class="action-btn action-renew" onclick="renewSingle(${r.id})">续借(${renewCount}/${maxRenew})</button>`;
+    }
+    
     return `
       <tr class="${rowClass}">
         <td><input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleReturnSelect(${r.id})"></td>
@@ -411,6 +453,7 @@ function renderReturnTable() {
         <td><span class="status-tag ${statusClass}">${statusText}</span></td>
         <td>${daysDisplay}</td>
         <td><span class="fine-amount ${r.fine === 0 ? 'zero' : ''}">¥${r.fine}</span></td>
+        <td>${renewBtn}</td>
         <td><button class="action-btn action-return" onclick="returnSingle(${r.id})">归还</button></td>
       </tr>
     `;
@@ -460,6 +503,22 @@ function updateBatchReturnBtn() {
     checkAll.indeterminate = appState.returnSelectedIds.length > 0
       && appState.returnSelectedIds.length < appState.borrowRecords.length;
   }
+}
+
+function renewSingle(recordId) {
+  api('/renew', {
+    method: 'POST',
+    body: JSON.stringify({ recordId })
+  }).then(res => {
+    if (res.success) {
+      showToast(res.message, 'success');
+      loadStats();
+      loadReturnList();
+      if (appState.currentTab === 'records') loadRecords();
+    } else {
+      showToast(res.message, 'error');
+    }
+  });
 }
 
 function returnSingle(recordId) {
@@ -515,9 +574,12 @@ function doReturn(recordIds) {
       appState.returnSelectedIds = [];
       closeModal('genericModal');
       loadStats();
+      loadReaders();
       loadReturnList();
       if (appState.currentTab === 'books') loadBooksMgr();
       if (appState.currentTab === 'borrow') loadAvailableBooks();
+      if (appState.currentTab === 'readers') loadReadersMgr();
+      if (appState.currentTab === 'records') loadRecords();
     } else {
       showToast(res.message, 'error');
     }
@@ -671,14 +733,12 @@ function loadReadersMgr() {
       let loadedCount = 0;
       readers.forEach(reader => {
         api(`/reader/${reader.id}/borrow-history`).then(histRes => {
-          reader.activeCount = histRes.activeCount || 0;
           reader.totalFine = histRes.totalFine || 0;
           loadedCount++;
           if (loadedCount === readers.length) {
             renderReadersTable(readers);
           }
         }).catch(() => {
-          reader.activeCount = 0;
           reader.totalFine = 0;
           loadedCount++;
           if (loadedCount === readers.length) {
@@ -695,14 +755,18 @@ function loadReadersMgr() {
 
 function renderReadersTable(readers) {
   const tbody = document.getElementById('readersTableBody');
-  const html = readers.map(r => `
+  const html = readers.map(r => {
+    const activeCount = r.activeBorrowCount || 0;
+    const maxLimit = r.maxBorrowLimit || appState.stats?.maxBorrowLimit || 5;
+    const countClass = activeCount >= maxLimit ? 'count-max' : (activeCount > 0 ? 'count-normal' : '');
+    return `
     <tr>
       <td>${r.id}</td>
       <td>${escapeHtml(r.name)}</td>
       <td>${escapeHtml(r.phone)}</td>
       <td>${escapeHtml(r.address || '-')}</td>
       <td>${r.createTime}</td>
-      <td>${r.activeCount || 0} 本</td>
+      <td><span class="borrow-count-td ${countClass}">在借 ${activeCount} 本 / 上限 ${maxLimit} 本</span></td>
       <td><span class="fine-amount ${(r.totalFine || 0) === 0 ? 'zero' : ''}">¥${r.totalFine || 0}</span></td>
       <td>
         <button class="action-btn action-edit" onclick="editReader(${r.id})">编辑</button>
@@ -710,7 +774,7 @@ function renderReadersTable(readers) {
         <button class="action-btn action-delete" onclick="deleteReader(${r.id})">删除</button>
       </td>
     </tr>
-  `).join('');
+  `;}).join('');
   tbody.innerHTML = html;
 }
 

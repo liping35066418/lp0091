@@ -8,6 +8,8 @@ const BACKEND_PORT = 8851;
 const FRONTEND_PORT = 3851;
 const DAILY_FINE = 2;
 const BORROW_DAYS = 14;
+const MAX_BORROW_LIMIT = 5;
+const MAX_RENEW_COUNT = 2;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
 let db = {
@@ -69,6 +71,10 @@ function calcFine(record, checkDate = null) {
   return overdueDays * DAILY_FINE;
 }
 
+function getActiveBorrowCount(readerId) {
+  return db.borrowRecords.filter(r => r.readerId === readerId && !r.returned).length;
+}
+
 function enrichRecord(record, checkDate = null) {
   const today = checkDate || todayStr();
   const book = db.books.find(b => b.id === record.bookId);
@@ -76,6 +82,8 @@ function enrichRecord(record, checkDate = null) {
   const fine = record.returned ? 0 : calcFine(record, today);
   const overdueDays = today > record.dueDate && !record.returned ? daysBetween(record.dueDate, today) : 0;
   const daysUntilDue = !record.returned ? daysBetween(today, record.dueDate) : null;
+  const renewCount = record.renewCount || 0;
+  const canRenew = !record.returned && today <= record.dueDate && renewCount < MAX_RENEW_COUNT;
   return {
     ...record,
     bookTitle: book ? book.title : '未知绘本',
@@ -88,7 +96,10 @@ function enrichRecord(record, checkDate = null) {
     daysUntilDue,
     isOverdue: !record.returned && today > record.dueDate,
     isDueTomorrow: !record.returned && daysUntilDue === 1,
-    status: record.returned ? '已归还' : (today > record.dueDate ? '已逾期' : '借阅中')
+    status: record.returned ? '已归还' : (today > record.dueDate ? '已逾期' : '借阅中'),
+    renewCount,
+    canRenew,
+    maxRenewCount: MAX_RENEW_COUNT
   };
 }
 
@@ -148,7 +159,8 @@ function seedMockData() {
           borrowDate: r.borrowDate,
           dueDate,
           returnDate: r.backDate,
-          returned
+          returned,
+          renewCount: 0
         };
         db.borrowRecords.push(record);
         const book = db.books.find(b => b.id === bookId);
@@ -185,7 +197,9 @@ backend.get('/api/stats', (req, res) => {
       dueTomorrowCount,
       totalFine,
       dailyFine: DAILY_FINE,
-      borrowDays: BORROW_DAYS
+      borrowDays: BORROW_DAYS,
+      maxBorrowLimit: MAX_BORROW_LIMIT,
+      maxRenewCount: MAX_RENEW_COUNT
     }
   });
 });
@@ -197,7 +211,13 @@ backend.get('/api/readers', (req, res) => {
     const kw = keyword.toLowerCase();
     list = list.filter(r => r.name.toLowerCase().includes(kw) || r.phone.includes(kw));
   }
-  res.json({ success: true, data: list });
+  const enriched = list.map(r => ({
+    ...r,
+    activeBorrowCount: getActiveBorrowCount(r.id),
+    maxBorrowLimit: MAX_BORROW_LIMIT,
+    canBorrowCount: MAX_BORROW_LIMIT - getActiveBorrowCount(r.id)
+  }));
+  res.json({ success: true, data: enriched });
 });
 
 backend.post('/api/readers', (req, res) => {
@@ -314,6 +334,19 @@ backend.post('/api/borrow', (req, res) => {
   const reader = db.readers.find(r => r.id === readerId);
   if (!reader) return res.json({ success: false, message: '读者不存在' });
 
+  const currentActive = getActiveBorrowCount(readerId);
+  const willBorrow = bookIds.length;
+  if (currentActive + willBorrow > MAX_BORROW_LIMIT) {
+    const canBorrow = MAX_BORROW_LIMIT - currentActive;
+    return res.json({
+      success: false,
+      message: `该读者已借阅 ${currentActive} 本，最多还能借 ${canBorrow} 本，借阅上限为 ${MAX_BORROW_LIMIT} 本`,
+      currentActive,
+      maxBorrowLimit: MAX_BORROW_LIMIT,
+      canBorrowCount: canBorrow
+    });
+  }
+
   const actualDate = borrowDate || todayStr();
   const dueDate = addDays(actualDate, BORROW_DAYS);
   const created = [];
@@ -336,7 +369,8 @@ backend.post('/api/borrow', (req, res) => {
       borrowDate: actualDate,
       dueDate,
       returnDate: null,
-      returned: false
+      returned: false,
+      renewCount: 0
     };
     db.borrowRecords.push(record);
     book.status = 'borrowed';
@@ -349,6 +383,39 @@ backend.post('/api/borrow', (req, res) => {
     data: created.map(r => enrichRecord(r, actualDate)),
     message: `成功借出 ${created.length} 本绘本，最晚归还日期：${dueDate}`,
     dueDate
+  });
+});
+
+backend.post('/api/renew', (req, res) => {
+  const { recordId } = req.body;
+  if (!recordId) {
+    return res.json({ success: false, message: '请选择要续借的借阅记录' });
+  }
+  const today = todayStr();
+  const record = db.borrowRecords.find(r => r.id === parseInt(recordId));
+  if (!record) {
+    return res.json({ success: false, message: '借阅记录不存在' });
+  }
+  if (record.returned) {
+    return res.json({ success: false, message: '该绘本已归还，无法续借' });
+  }
+  if (today > record.dueDate) {
+    return res.json({ success: false, message: '该借阅已逾期，无法续借，请先归还并缴纳罚金' });
+  }
+  const currentRenewCount = record.renewCount || 0;
+  if (currentRenewCount >= MAX_RENEW_COUNT) {
+    return res.json({ success: false, message: `该绘本已续借 ${currentRenewCount} 次，达到最大续借次数（${MAX_RENEW_COUNT} 次）` });
+  }
+
+  record.dueDate = addDays(record.dueDate, BORROW_DAYS);
+  record.renewCount = currentRenewCount + 1;
+  saveData();
+
+  const enriched = enrichRecord(record, today);
+  res.json({
+    success: true,
+    data: enriched,
+    message: `续借成功！最晚归还日期延长至 ${record.dueDate}（还可续借 ${MAX_RENEW_COUNT - record.renewCount} 次）`
   });
 });
 
@@ -461,13 +528,16 @@ backend.get('/api/reader/:id/borrow-history', (req, res) => {
     .map(r => enrichRecord(r, today))
     .sort((a, b) => new Date(b.borrowDate) - new Date(a.borrowDate));
 
+  const activeCount = getActiveBorrowCount(id);
   const activeBooks = records.filter(r => !r.returned);
   const totalFine = activeBooks.reduce((s, r) => s + r.fine, 0);
 
   res.json({
     success: true,
     data: records,
-    activeCount: activeBooks.length,
+    activeCount,
+    maxBorrowLimit: MAX_BORROW_LIMIT,
+    canBorrowCount: MAX_BORROW_LIMIT - activeCount,
     totalFine
   });
 });
