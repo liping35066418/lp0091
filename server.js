@@ -477,7 +477,7 @@ backend.post('/api/simulate', (req, res) => {
   const today = todayStr();
   const results = [];
 
-  if (type === 'time-travel' && days) {
+  if (type === 'time-travel' && days !== undefined && days !== null) {
     const simDate = addDays(today, days);
     const active = db.borrowRecords
       .filter(r => !r.returned)
